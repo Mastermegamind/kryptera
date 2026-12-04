@@ -5,7 +5,9 @@ Status: started; all ten planning ADRs accepted. No production implementation au
 | Deliverable | Status | Dependency |
 |---|---|---|
 | [Security Threat Model](01-security-threat-model.md) | Draft for review | ADRs |
-| Cryptographic architecture and data formats | Pending | Threat model |
+| [Cryptographic architecture](02-cryptographic-architecture.md) | Draft for review | Threat model |
+| Algorithm registry and provider interface | Pending | Crypto architecture |
+| Encrypted data and signature formats | Pending | Registry and provider review |
 | Key management architecture | Pending | Threat model, crypto design |
 | API and authorization specification | Pending | Key architecture |
 | Remaining Phase 0 deliverables | Pending | Reviewed foundational specifications |
