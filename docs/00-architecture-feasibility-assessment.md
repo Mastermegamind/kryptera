@@ -6,11 +6,11 @@
 | | |
 |---|---|
 | **Document** | Initial Architecture & Feasibility Assessment (response to master prompt §32) |
-| **Status** | Draft for review — **no production code should be written until §8 decisions are approved** |
+| **Status** | All ten planning directions accepted; Phase 0 deliverables and implementation approval still required |
 | **Date** | 2026-12-04 |
 | **Scope** | Parts 1–8 of the First Assignment |
 | **Verified against** | Go 1.24 & **Go 1.27** release notes, NIST FIPS 203/204/205, Cloudflare CIRCL, Trail of Bits PQ-Go (Nov 2025) |
-| **Revision** | r2 (2026-12-04) — updated for Go 1.27 `crypto/mldsa` (stdlib ML-DSA) and PHP SDK framing |
+| **Revision** | r3 (2026-12-04) — consolidated owner decisions; provider/version claims require verification |
 
 > **How to read this document.** Statements are tagged for honesty per master-prompt §31:
 > **[CONFIRMED]** = stated as a requirement in the master prompt or a verified external fact.
@@ -154,23 +154,11 @@ Build a **single Go binary, a modular monolith**, with a **separately importable
 - **Control plane vs data plane split from day one** (§10, §14). The crypto data-plane (encrypt/decrypt/sign/verify/wrap) must be operable without the billing/dashboard/cloud control-plane being up. This is both a security property (fail-secure) and a commercial one (local ops must not depend on a billing server — §21).
 - **The Core library is published and importable on its own** (`kryptera-core`), with **zero dependency** on server, DB, or cloud code.
 
-```
-kryptera/                      (monorepo — see §5.2)
-├── core/                      # pure crypto engine — no server/db imports
-│   ├── aead/   kem/   sign/   kdf/   rng/   hash/   pwhash/
-│   ├── format/                # versioned self-describing envelope + signature formats
-│   ├── registry/              # algorithm registry + lifecycle states
-│   └── provider/              # provider abstraction (iface + software provider)
-├── server/                    # modular monolith
-│   ├── keys/ vault/ sign/ pki/ trust/      # data-plane services
-│   ├── tenancy/ auth/ authz/ policy/        # control-plane
-│   ├── audit/ usage/ billing/ notify/
-│   ├── storage/                             # S3/fs/pg abstraction
-│   └── api/   (REST + gRPC, OpenAPI/proto)
-├── cli/                       # kryptera CLI
-├── sdk/go/                    # Go SDK (local + remote)
-├── sdk/php/                   # PHP SDK
-└── docs/  test-vectors/  examples/
+```text
+kryptera/             # Apache foundation: core, CLI, SDKs, protocol, verify, vectors, docs
+kryptera-server/      # BSL services: keys, auth, tenancy, storage, audit, API; private initially
+kryptera-enterprise/  # private commercial governance, custody integrations, licensing
+kryptera-cloud/       # private dashboard, billing, orchestration, infrastructure
 ```
 
 ### 3.2 Technology stack [mostly CONFIRMED by §9; my notes added]
@@ -301,15 +289,9 @@ Private keys encrypted at rest; key ops access-controlled and audited; export of
 
 **Hard rule [CONFIRMED §5.2]:** basic security protections are **never** deliberately weakened or withheld from community users. The open/closed line is drawn around *operational convenience and scale* (managed hosting, governance, support), **not** around security strength.
 
-### 5.2 Repository strategy [RECOMMENDATION — differs slightly from §23, flagged for approval]
+### 5.2 Repository strategy — accepted
 
-§23 lists many repos but also says "evaluate whether an initial monorepo is more practical" and "don't create unnecessary repositories before stable module boundaries." **I strongly recommend starting with a single monorepo** and splitting out public SDK/verify repos only when boundaries are stable:
-
-- `kryptera` (monorepo, mixed licensing via directory-level LICENSE files): `core/` + `cli/` + `sdk/go/` + `sdk/php/` + `test-vectors/` + `examples/` + `docs/` under **Apache-2.0**; `server/` control-plane proprietary modules under a **separate licence** (see §8).
-- Split public packages into their own repos (`kryptera-core`, `kryptera-verify`, `kryptera-sdk-*`, `kryptera-test-vectors`) at **Phase 6** (public release), once the format spec is frozen.
-- Keep proprietary `kryptera-cloud/enterprise/sovereign/dashboard/billing` private from the start.
-
-**[RISK/decision]** Mixed-licence monorepo needs clear per-directory licensing and a CLA/DCO. Legal review required before any public push (§31.27 — explicit authorization needed to publish).
+Hybrid monorepos separated by licence and access boundary, created progressively. See [ADR-0006](adr/0006-repository-architecture.md). No proprietary code in the public repository; BSL server private until legal approval. Public foundation publication requires licence approval. Core remains independent of server/cloud.
 
 ### 5.3 Licensing [CONFIRMED proposal = Apache-2.0, subject to legal review]
 
@@ -380,29 +362,29 @@ Dashboard, billing, Vault dynamic secrets, PKI/CA, Trust, Gateway, Audit-scan, T
 
 ---
 
-## Part 8 — Decisions requiring approval
+## Part 8 — Accepted architecture planning decisions
 
-Each has my recommended option and why. **No production implementation should start until these are resolved (§32).**
+1. **Licensing.** Accepted pending legal review; [ADR-0001](adr/0001-licensing-and-ip-architecture.md).
 
-1. **Server licence model.** ✅ **RESOLVED → see [ADR-0001](adr/0001-licensing-and-ip-architecture.md)** (Accepted, pending legal review). Three tiers: **Apache-2.0** (Core/SDK/CLI/protocol/verify/test-vectors), **BSL 1.1 → Apache after 4 yrs** (server, Keys, Vault, Gateway, PKI, Audit), **Commercial/proprietary** (Enterprise, Cloud, Sovereign, etc.), plus a post-quantum (ML-DSA) signed **License Manager** and a **CLA**. *Open items tracked in the ADR:* OI-1 Sign's verification libraries must stay Apache (not fully Commercial); OI-3 repo visibility; OI-4 legal review of the BSL grant/CLA.
+2. **Cryptographic providers.** Planning accepted; [ADR-0005](adr/0005-cryptographic-providers.md).
 
-2. **PQC signature provider.** *Updated r2 — the landscape changed:* ML-DSA is now in the Go stdlib (`crypto/mldsa`, Go 1.27). **→ Recommend stdlib-first:** use `crypto/mlkem` (KEM) and `crypto/mldsa` (signatures) as the default provider; retain **CIRCL or Trail of Bits behind a provider interface only** for **SLH-DSA** (not in stdlib) or extra functionality. Reason: the stdlib is maintained and review-backed; it removes the earlier CIRCL dependency from the critical path. *Caveat to confirm:* stdlib `crypto/mldsa` is **unavailable under the current FIPS 140-3 module v1.0.0** — if a FIPS-validated build is required (see §8.6), the ML-DSA path needs a separate plan.
+3. **Repository architecture.** Planning accepted; [ADR-0006](adr/0006-repository-architecture.md).
 
-3. **Repository strategy.** *Options:* full multi-repo now vs **monorepo first, split at Phase 6.** **→ Recommend monorepo first.** Matches §23's own caution against premature repos; split once the format spec is frozen.
+4. **Symmetric encryption.** Planning accepted; [ADR-0007](adr/0007-symmetric-encryption.md).
 
-4. **Default symmetric AEAD.** §7.5 names **AES-256-GCM** as the proposed general-purpose default. **→ Recommend confirming AES-256-GCM default, with XChaCha20-Poly1305 as the preferred choice where random nonce collision risk is a concern (not nonce-misuse resistance; streaming requires a reviewed framing design).** Confirm this is acceptable (vs. a ChaCha-first default on platforms without AES-NI).
+5. **Root custody.** Planning accepted; [ADR-0002](adr/0002-root-key-custody.md).
 
-5. **Root Protection Key custody for MVP.** Accepted for architecture planning; see [ADR-0002](adr/0002-root-key-custody.md). Software custody for MVP, extensible provider boundary; exact design and pilot suitability require threat-model review.
+6. **FIPS.** Planning accepted; [ADR-0003](adr/0003-fips-strategy.md).
 
-6. **FIPS 140-3 pursuit.** Accepted for architecture planning; see [ADR-0003](adr/0003-fips-strategy.md). Separate restricted policy, verify exact module and environment; formal validation deferred. Customer contractual requirements remain to be confirmed.
+7. **SDK architecture.** Planning accepted; [ADR-0008](adr/0008-sdk-architecture.md).
 
-7. **PHP SDK role.** *Updated r2.* **→ Recommend treating PHP as a *compatibility SDK* for existing PHP applications**, not a dependency of Kryptera Core or the Go-first roadmap. Since CBT/MEOS are planned Go-based, PHP is for already-deployed PHP apps and is never on the critical path: ship it alongside the Go SDK if an existing app needs it, otherwise Phase 3. Confirm whether any current PHP app must integrate at MVP.
+8. **Security models.** Planning accepted; [ADR-0009](adr/0009-security-models.md).
 
-8. **Zero-knowledge / E2E scope.** *Options:* exclude from MVP / design a reviewed ZK mode now. **→ Recommend excluding ZK and E2E (and Kryptera Connect) from MVP** entirely; they require separate dedicated security design and review (§6.13, §14). Confirm the pilot needs only managed/local modes.
+9. **Market and data residency.** Planning accepted; [ADR-0010](adr/0010-market-and-residency.md).
 
-9. **Primary market & data-residency emphasis.** Where should Phase 7 host, and which compliance regime leads — NDPA-first (Nigeria/Africa sovereignty angle) or GDPR/SOC2-first (global/EU)? This shapes hosting region, billing provider priority (Paystack/Flutterwave vs Stripe), and compliance roadmap. **→ Recommend NDPA + sovereignty as the lead narrative** given MegaMind's base and the market gap identified in Part 2, with GDPR/SOC2 as fast-follow. Needs business sign-off.
+10. **Security assurance.** Planning accepted; [ADR-0011](adr/0011-security-assurance.md).
 
-10. **Independent security reviewer engagement.** Who/when/budget for the mandatory review before pilot (Phase 5) and release (Phase 6)? **→ Recommend identifying and budgeting the reviewer during Phase 0**, since review lead time is on the critical path and §25/§26 make it non-optional. Needs budget approval.
+See [decision register](decisions/README.md). Detailed provider choices, legal terms, pilot requirements, reviewer budget and implementation acceptance remain gated.
 
 ---
 
@@ -413,9 +395,9 @@ Each has my recommended option and why. **No production implementation should st
 - No claims of quantum-proof / unhackable / certified / validated status (§4, §31).
 - No repository publication, deployment, or external infrastructure change (§31.27).
 
-## Immediate next step (pending your review)
+## Immediate next step (Phase 0 planning)
 
-On approval of the §8 decisions, I propose to begin **Phase 0** by producing the highest-leverage architecture deliverables first, in this order: (1) Security Threat Model, (2) Cryptographic Architecture + Data Format Specification, (3) Key Management Architecture, (4) API Specification, (5) the Risk Register and ADR log — then the remaining §30 documents. I will keep the decision log and risk register live throughout.
+With the §8 planning decisions accepted, the proposed next step is **Phase 0** by producing the highest-leverage architecture deliverables first, in this order: (1) Security Threat Model, (2) Cryptographic Architecture + Data Format Specification, (3) Key Management Architecture, (4) API Specification, (5) the Risk Register and ADR log — then the remaining §30 documents. I will keep the decision log and risk register live throughout.
 
 ---
 

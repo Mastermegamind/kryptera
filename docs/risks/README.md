@@ -8,3 +8,6 @@
 | R05 | No independent reviewer | Identify reviewer and budget before pilot | Open |
 | R06 | Public repository exposure | Verify visibility; keep proprietary material out; owner decides visibility | Open |
 | R07 | Nonce reuse / unsafe framing | Reviewed format and nonce strategy; XChaCha is not nonce-misuse resistant | Open |
+| R08 | Provider capability or validation mismatch | Verify exact versions and policy tests | Open |
+| R09 | Cross-region leakage | Residency threat model including telemetry/backups | Open |
+| R10 | Advanced trust model downgrade | Separate reviewed protocols and explicit modes | Open |
