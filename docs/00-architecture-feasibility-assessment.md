@@ -313,8 +313,13 @@ Private keys encrypted at rest; key ops access-controlled and audited; export of
 
 ### 5.3 Licensing [CONFIRMED proposal = Apache-2.0, subject to legal review]
 
-- **Apache-2.0 for all open components** — good patent grant, permissive, standard for infrastructure. [RECOMMENDATION: keep as-is for Core/SDK/CLI/verify.]
-- **Open question for the *server*:** pure Apache-2.0 lets anyone (including a hyperscaler) offer a competing managed Kryptera. If that's a concern, a **source-available licence (e.g., BSL 1.1 converting to Apache-2.0 after N years)** for the *server* is the Vault/OpenBao-era lesson worth considering. This is a genuine business-strategy fork — **§8 decision.**
+> ✅ **This is now decided — see [ADR-0001 — Licensing and IP Architecture](adr/0001-licensing-and-ip-architecture.md)** (Accepted, pending legal review). Summary below; the ADR is authoritative.
+
+- **Apache-2.0** for Core/SDK/CLI/protocol/verify/test-vectors — good patent grant, permissive, maximizes adoption, lets a bank embed the SDK in a proprietary app.
+- **BSL 1.1 (→ Apache-2.0 after 4 years)** for the server and service infrastructure (Keys, Vault, Gateway, PKI, Audit) — source-available and auditable, but competing managed/hosted re-hosting is restricted for the conversion window (the HashiCorp/MariaDB/Cockroach pattern). BSL is "source-available," **not** OSI "open source," until conversion.
+- **Commercial/proprietary** for Enterprise, Cloud, Sovereign, and the premium products.
+- Plus a post-quantum **signed License Manager** (ML-DSA licence files, offline/air-gapped capable) and a **CLA** that lets MegaMind ship contributions in commercial editions without copyright assignment.
+- **Open issue OI-1:** Kryptera Sign's **verification** side (verify libraries, offline/QR verify, public verify APIs) must remain **Apache-2.0** per §5.1/§6.4/§23, even though the signing *service* may be BSL/Commercial.
 
 ### 5.4 Contributor governance [CONFIRMED §26]
 
@@ -379,7 +384,7 @@ Dashboard, billing, Vault dynamic secrets, PKI/CA, Trust, Gateway, Audit-scan, T
 
 Each has my recommended option and why. **No production implementation should start until these are resolved (§32).**
 
-1. **Server licence model.** *Options:* (a) Apache-2.0 everywhere; (b) **Apache-2.0 for Core/SDK/CLI/verify + a source-available licence (BSL 1.1 → Apache after 3–4 yrs) for the server.* **→ Recommend (b).** Keeps the trust-critical crypto fully open and auditable while protecting the commercial managed/enterprise motion from a hyperscaler re-host. Legal review required.
+1. **Server licence model.** ✅ **RESOLVED → see [ADR-0001](adr/0001-licensing-and-ip-architecture.md)** (Accepted, pending legal review). Three tiers: **Apache-2.0** (Core/SDK/CLI/protocol/verify/test-vectors), **BSL 1.1 → Apache after 4 yrs** (server, Keys, Vault, Gateway, PKI, Audit), **Commercial/proprietary** (Enterprise, Cloud, Sovereign, etc.), plus a post-quantum (ML-DSA) signed **License Manager** and a **CLA**. *Open items tracked in the ADR:* OI-1 Sign's verification libraries must stay Apache (not fully Commercial); OI-3 repo visibility; OI-4 legal review of the BSL grant/CLA.
 
 2. **PQC signature provider.** *Updated r2 — the landscape changed:* ML-DSA is now in the Go stdlib (`crypto/mldsa`, Go 1.27). **→ Recommend stdlib-first:** use `crypto/mlkem` (KEM) and `crypto/mldsa` (signatures) as the default provider; retain **CIRCL or Trail of Bits behind a provider interface only** for **SLH-DSA** (not in stdlib) or extra functionality. Reason: the stdlib is maintained and review-backed; it removes the earlier CIRCL dependency from the critical path. *Caveat to confirm:* stdlib `crypto/mldsa` is **unavailable under the current FIPS 140-3 module v1.0.0** — if a FIPS-validated build is required (see §8.6), the ML-DSA path needs a separate plan.
 
