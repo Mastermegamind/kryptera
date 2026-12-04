@@ -23,6 +23,7 @@ air-gapped sovereign deployment.
 | [`docs/01-security-threat-model.md`](docs/01-security-threat-model.md) | Security threat model (v0.1 draft): assets, trust boundaries, threat analysis, mitigations, residual risks. |
 | [`docs/02-cryptographic-architecture-and-format-spec.md`](docs/02-cryptographic-architecture-and-format-spec.md) | Cryptographic architecture + data format spec (v0.1 draft): providers, registry, key hierarchy, `KryptEnvelope`/`KryptSignature` formats. |
 | [`docs/03-key-management-architecture.md`](docs/03-key-management-architecture.md) | Key management architecture + key lifecycle (v0.1 draft): hierarchy, key-wrapping, rotation, custody, access control, storage. |
+| [`docs/phase-0/`](docs/phase-0/) | Supplementary Phase 0 deliverables (drafts): PRD, SRS, system architecture, MVP scope, tech stack, API spec, database + ERD, authn/authz, multi-tenancy, deployment, DR, repo/module architecture, testing, audit strategy, dependency inventory, cost, acceptance/release. |
 | [`docs/decisions/`](docs/decisions/) | Decision register and Architecture Decision Records (ADRs). |
 | [`docs/governance/`](docs/governance/) | Development workflow, code-review and security-review policies. |
 | [`docs/risks/`](docs/risks/) | Risk register. |
