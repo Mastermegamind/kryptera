@@ -24,10 +24,18 @@ import (
 var Magic = [4]byte{'K', 'R', 'Y', '1'}
 
 const (
-	// TypeEnveloped is the object type for enveloped (AEAD-encrypted) data.
+	// TypeEnveloped is the object type for enveloped (AEAD-encrypted) data (docs/02 §4.1).
 	TypeEnveloped uint8 = 1
+	// TypeWrappedKey is the object type for a wrapped key (key-encryption) blob
+	// (docs/03 §3). Its plaintext is lower-level key material (e.g. a DEK) sealed
+	// under a wrapping key (KEK/OMK/RPK).
+	TypeWrappedKey uint8 = 3
 	// Version1 is the current format version.
 	Version1 uint8 = 1
+
+	// FlagAADExt (bit 3) marks that caller/context-supplied associated data is
+	// present in the AADExt field (docs/02 §4.2 bitfield).
+	FlagAADExt uint16 = 1 << 3
 
 	// fixedHeaderPrefix is the size of the fixed portion of the header, up to
 	// and including provider_id: magic(4)+type(1)+ver(1)+suite(2)+flags(2)+
@@ -108,7 +116,7 @@ func ParseHeader(b []byte) (Header, int, error) {
 	if h.Version != Version1 {
 		return h, 0, ErrUnsupportedVersion
 	}
-	if h.Type != TypeEnveloped {
+	if h.Type != TypeEnveloped && h.Type != TypeWrappedKey {
 		return h, 0, ErrUnsupportedType
 	}
 	h.SuiteID = algorithm.SuiteID(binary.BigEndian.Uint16(b[off:]))

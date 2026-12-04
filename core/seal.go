@@ -14,17 +14,14 @@
 package core
 
 import (
-	"crypto/rand"
 	"errors"
 	"fmt"
+	"io"
 
-	"github.com/Mastermegamind/kryptera/core/aead"
 	"github.com/Mastermegamind/kryptera/core/algorithm"
 	"github.com/Mastermegamind/kryptera/core/format"
+	"github.com/Mastermegamind/kryptera/core/provider"
 )
-
-// FlagAADExt marks that caller-supplied associated data is present (docs/02 §4.2).
-const FlagAADExt uint16 = 1 << 3
 
 // Errors returned by Seal/Open.
 var (
@@ -51,13 +48,13 @@ func Seal(reg *algorithm.Registry, suiteID algorithm.SuiteID, key []byte, keyID 
 		return nil, ErrKeySize
 	}
 
-	a, err := newAEAD(suiteID, key)
+	a, err := provider.Default().AEAD(suiteID, key)
 	if err != nil {
 		return nil, err
 	}
 
 	nonce := make([]byte, suite.NonceSize)
-	if _, err := rand.Read(nonce); err != nil {
+	if _, err := io.ReadFull(provider.Default().RandomReader(), nonce); err != nil {
 		return nil, err
 	}
 
@@ -71,7 +68,7 @@ func Seal(reg *algorithm.Registry, suiteID algorithm.SuiteID, key []byte, keyID 
 		AADExt:     aadExt,
 	}
 	if len(aadExt) != 0 {
-		h.Flags |= FlagAADExt
+		h.Flags |= format.FlagAADExt
 	}
 
 	headerBytes, err := h.Marshal()
@@ -104,7 +101,7 @@ func Open(reg *algorithm.Registry, key []byte, envelope []byte) ([]byte, format.
 		return nil, env.Header, ErrKeySize
 	}
 
-	a, err := newAEAD(env.Header.SuiteID, key)
+	a, err := provider.Default().AEAD(env.Header.SuiteID, key)
 	if err != nil {
 		return nil, env.Header, err
 	}
@@ -113,15 +110,4 @@ func Open(reg *algorithm.Registry, key []byte, envelope []byte) ([]byte, format.
 		return nil, env.Header, err
 	}
 	return plaintext, env.Header, nil
-}
-
-// newAEAD constructs the AEAD for a suite. Only implemented suites are wired;
-// registered-but-unimplemented suites (e.g. XChaCha20-Poly1305) return an error.
-func newAEAD(id algorithm.SuiteID, key []byte) (aead.AEAD, error) {
-	switch id {
-	case algorithm.SuiteAES256GCM:
-		return aead.NewAES256GCM(key)
-	default:
-		return nil, fmt.Errorf("%w: suite %d not implemented", ErrSuiteNotUsable, id)
-	}
 }

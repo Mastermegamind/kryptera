@@ -25,8 +25,10 @@ primitives come from `crypto/aes`, `crypto/cipher`, and `crypto/rand`.
 | Package          | Responsibility                                                                    |
 | ---------------- | --------------------------------------------------------------------------------- |
 | `core/algorithm` | Suite identifiers, lifecycle states, and the suite registry (crypto-agility).     |
-| `core/format`    | The `KryptEnvelope v1` self-describing, authenticated wire format.                |
+| `core/format`    | The `KryptEnvelope v1` self-describing, authenticated wire format (data + wrapped-key). |
 | `core/aead`      | AEAD primitives (AES-256-GCM) behind a provider-agnostic interface.               |
+| `core/provider`  | The `Provider` abstraction (capabilities, not hard-coded algorithms); `SoftwareProvider` over the Go stdlib (docs/02 §2.1, ADR-0005). |
+| `core/keys`      | KEK→DEK key-wrapping (`Wrap`/`Unwrap`) for the RPK→OMK→KEK→DEK hierarchy (docs/03 §3). |
 | `core` (root)    | High-level `Seal` / `Open`: secure-by-default authenticated encryption.           |
 
 ## Design properties demonstrated by this slice
@@ -43,6 +45,14 @@ primitives come from `crypto/aes`, `crypto/cipher`, and `crypto/rand`.
   structurally preventing nonce reuse at this layer.
 - **No decryption oracle.** `Open` returns a single generic error on any
   authentication failure.
+- **Provider abstraction.** AEAD construction and the CSPRNG are obtained from a
+  `Provider`, so a future HSM/KMS provider drops in without touching callers.
+- **Authenticated key-wrapping.** A key (e.g. a DEK) is wrapped by sealing it
+  under a wrapping key as a `type = wrapped-key` envelope. The wrapped key's id
+  and a domain-separation **`Purpose`** are bound into the authenticated header,
+  so a key wrapped for one role (`UnwrapExpecting`) cannot be used as another, and
+  the wrapping key cannot be substituted (docs/03 §3). Lifecycle gating applies to
+  wrap/unwrap, so a revoked suite fails closed.
 
 ## Example
 
@@ -71,3 +81,8 @@ test vectors for AES-256-GCM, cross-language interoperability vectors, and
 malformed-input fuzzing of the parser (AGENTS.md §4; tracked in the risk
 register). These are TODO and this slice does **not** establish standards
 conformance.
+
+**Also out of scope here:** the FIPS-restricted wrapping profile (AES-KWP /
+RFC 5649, docs/03 §3), the key **lifecycle state machine**, custody/RPK sealing,
+rotation orchestration, access control, and persistence (docs/03 §4–§8) — `core`
+is the data-plane mechanism; those are control-plane concerns.
