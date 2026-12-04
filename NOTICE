@@ -1,0 +1,25 @@
+Kryptera
+Copyright (c) 2026 MegaMind Technologies LTD
+
+This product is developed and owned by MegaMind Technologies LTD.
+
+This repository is MULTI-LICENSED. The root LICENSE file (Apache License 2.0)
+applies to the open-source foundation (Core, SDKs, CLI, protocol specifications,
+verification libraries, test vectors, examples, and documentation). Other
+components are governed by different licences as described in LICENSING.md:
+
+  - Server and selected key-management services: Business Source License 1.1
+    (DRAFT, pending legal review; converts to Apache-2.0 four years after each
+    version's first public release).
+  - Enterprise, Cloud, Sovereign, and other premium components: proprietary
+    Kryptera Commercial License (placeholder, pending legal review).
+
+See LICENSING.md for the authoritative mapping of components to licences and the
+SPDX identifiers used in source files.
+
+"Kryptera" and associated branding are trademarks of MegaMind Technologies LTD;
+see TRADEMARK.md. Trademark rights are not granted by the code licences.
+
+This product includes, or will include, third-party software under their
+respective licences. A dependency and licence inventory will be maintained as
+the codebase grows.

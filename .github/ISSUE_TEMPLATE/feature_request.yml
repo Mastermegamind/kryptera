@@ -1,0 +1,48 @@
+name: Feature request
+description: Suggest a capability or improvement for Kryptera
+labels: ["enhancement", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the idea. Note Kryptera is in the architecture phase — significant features may
+        need an **architecture proposal (ADR)** before implementation. Do not include secrets.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / motivation
+      description: What problem would this solve? Who benefits?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Core (crypto engine / formats)
+        - Keys / key management
+        - SDK / CLI
+        - Sign / verification
+        - Server / API
+        - Cloud / enterprise
+        - Docs
+        - Other
+    validations:
+      required: true
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: Acknowledgement
+      options:
+        - label: This may require an ADR and is not a commitment to implement.
+          required: true

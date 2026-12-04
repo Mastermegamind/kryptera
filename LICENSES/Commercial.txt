@@ -1,0 +1,19 @@
+=============================================================================
+PLACEHOLDER — NOT A BINDING AGREEMENT — PENDING LEGAL REVIEW
+=============================================================================
+
+Kryptera Commercial License (placeholder)
+
+Copyright (c) 2026 MegaMind Technologies LTD. All rights reserved.
+
+The Kryptera Enterprise, Cloud, and Sovereign editions, the Kryptera Sign
+signing service/orchestration, and other components designated "Commercial" in
+LICENSING.md are proprietary to MegaMind Technologies LTD and are licensed, not
+sold, under a separate written commercial agreement.
+
+No rights to use, copy, modify, or distribute these components are granted by
+this file. This document is a placeholder for architecture planning only; the
+operative commercial terms will be set out in a separate agreement prepared with
+legal counsel.
+
+For commercial licensing, contact MegaMind Technologies LTD.

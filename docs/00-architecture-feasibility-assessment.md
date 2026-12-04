@@ -313,7 +313,7 @@ Private keys encrypted at rest; key ops access-controlled and audited; export of
 
 ### 5.3 Licensing [CONFIRMED proposal = Apache-2.0, subject to legal review]
 
-> ✅ **This is now decided — see [ADR-0001 — Licensing and IP Architecture](adr/0001-licensing-and-ip-architecture.md)** (Accepted, pending legal review). Summary below; the ADR is authoritative.
+> ✅ **This is now decided — see [ADR-0001 — Licensing and IP Architecture](decisions/0001-licensing-and-ip-architecture.md)** (Accepted, pending legal review). Summary below; the ADR is authoritative.
 
 - **Apache-2.0** for Core/SDK/CLI/protocol/verify/test-vectors — good patent grant, permissive, maximizes adoption, lets a bank embed the SDK in a proprietary app.
 - **BSL 1.1 (→ Apache-2.0 after 4 years)** for the server and service infrastructure (Keys, Vault, Gateway, PKI, Audit) — source-available and auditable, but competing managed/hosted re-hosting is restricted for the conversion window (the HashiCorp/MariaDB/Cockroach pattern). BSL is "source-available," **not** OSI "open source," until conversion.
@@ -382,27 +382,27 @@ Dashboard, billing, Vault dynamic secrets, PKI/CA, Trust, Gateway, Audit-scan, T
 
 ## Part 8 — Decisions requiring approval
 
-Each has my recommended option and why. **No production implementation should start until these are resolved (§32).**
+Each has my recommended option and why. **✅ As of 2026-12-04 all ten decisions are approved for architecture planning** — see the [decision register](decisions/README.md) and ADRs 0001–0011. Approval is for *planning*, not implementation; security-critical components still require the threat model and independent review.
 
-1. **Server licence model.** ✅ **RESOLVED → see [ADR-0001](adr/0001-licensing-and-ip-architecture.md)** (Accepted, pending legal review). Three tiers: **Apache-2.0** (Core/SDK/CLI/protocol/verify/test-vectors), **BSL 1.1 → Apache after 4 yrs** (server, Keys, Vault, Gateway, PKI, Audit), **Commercial/proprietary** (Enterprise, Cloud, Sovereign, etc.), plus a post-quantum (ML-DSA) signed **License Manager** and a **CLA**. *Open items tracked in the ADR:* OI-1 Sign's verification libraries must stay Apache (not fully Commercial); OI-3 repo visibility; OI-4 legal review of the BSL grant/CLA.
+1. **Server licence model.** ✅ **RESOLVED → see [ADR-0001](decisions/0001-licensing-and-ip-architecture.md)** (Accepted, pending legal review). Three tiers: **Apache-2.0** (Core/SDK/CLI/protocol/verify/test-vectors), **BSL 1.1 → Apache after 4 yrs** (server, Keys, Vault, Gateway, PKI, Audit), **Commercial/proprietary** (Enterprise, Cloud, Sovereign, etc.), plus a post-quantum (ML-DSA) signed **License Manager** and a **CLA**. *Open items tracked in the ADR:* OI-1 Sign's verification libraries must stay Apache (not fully Commercial); OI-3 repo visibility; OI-4 legal review of the BSL grant/CLA.
 
-2. **PQC signature provider.** *Updated r2 — the landscape changed:* ML-DSA is now in the Go stdlib (`crypto/mldsa`, Go 1.27). **→ Recommend stdlib-first:** use `crypto/mlkem` (KEM) and `crypto/mldsa` (signatures) as the default provider; retain **CIRCL or Trail of Bits behind a provider interface only** for **SLH-DSA** (not in stdlib) or extra functionality. Reason: the stdlib is maintained and review-backed; it removes the earlier CIRCL dependency from the critical path. *Caveat to confirm:* stdlib `crypto/mldsa` is **unavailable under the current FIPS 140-3 module v1.0.0** — if a FIPS-validated build is required (see §8.6), the ML-DSA path needs a separate plan.
+2. **Cryptographic providers.** ✅ **RESOLVED → see [ADR-0005](decisions/0005-cryptographic-provider-strategy.md).** Go stdlib first (`crypto/mlkem` + `crypto/mldsa`, AES-GCM, etc.) with approved pluggable providers; SLH-DSA and HSM/PKCS#11/TPM/cloud-KMS behind the provider interface. Caveat captured: stdlib `crypto/mldsa` is unavailable under the FIPS 140-3 module v1.0.0.
 
-3. **Repository strategy.** *Options:* full multi-repo now vs **monorepo first, split at Phase 6.** **→ Recommend monorepo first.** Matches §23's own caution against premature repos; split once the format spec is frozen.
+3. **Repository architecture.** ✅ **RESOLVED → see [ADR-0006](decisions/0006-repository-architecture.md).** Hybrid monorepo with per-directory licensing boundaries now; split public packages into their own repos at Phase 6 once the format spec is frozen.
 
-4. **Default symmetric AEAD.** §7.5 names **AES-256-GCM** as the proposed general-purpose default. **→ Recommend confirming AES-256-GCM default, with XChaCha20-Poly1305 as the preferred choice where large/streaming nonces or misuse-resistance matter.** Confirm this is acceptable (vs. a ChaCha-first default on platforms without AES-NI).
+4. **Symmetric encryption.** ✅ **RESOLVED → see [ADR-0007](decisions/0007-symmetric-encryption.md).** Multi-algorithm, policy-driven; **AES-256-GCM default**, XChaCha20-Poly1305 for large/streaming/misuse-resistant cases; nonce uniqueness and per-key usage limits enforced.
 
-5. **Root Protection Key custody for MVP.** *Options:* software (passphrase/KDF-derived) only / require an external KMS / require HSM. **→ Recommend software RPK for MVP + self-host**, with KMS/HSM providers added in Enterprise. Confirm this is acceptable for the pilot's threat model, or whether pilot requires hardware backing from day one.
+5. **Root Protection Key custody for MVP.** ✅ **RESOLVED → see [ADR-0002](decisions/0002-root-key-custody-and-provider-architecture.md).** Pluggable `KeyCustodyProvider` architecture from day one; **software-protected RPK for the MVP**; OS keystore/TPM/PKCS#11/HSM/cloud-KMS/customer/offline added later. Custody implementation requires threat modelling + independent review before coding; software ≠ hardware guarantees (labelled explicitly).
 
-6. **FIPS 140-3 pursuit.** *Options:* design-compatible now, validate later / pursue validation early / don't pursue. **→ Recommend "FIPS-ready, not FIPS-claimed":** build on Go's FIPS 140-3 module mode so validation is *possible*, but make **no compliance claims** and defer formal validation until a paying customer requires it (it's costly and slow). Confirm no early customer contractually needs validated FIPS at MVP.
+6. **FIPS 140-3 pursuit.** ✅ **RESOLVED → see [ADR-0003](decisions/0003-fips-and-cryptographic-compliance-strategy.md).** "FIPS-conscious, validation deferred": build on Go's FIPS 140-3 module mode, implement **versioned policy profiles** (Standard/Post-Quantum/Hybrid/FIPS-restricted/Legacy/Custom), make **no compliance claims** without evidence. Caveat captured: stdlib `crypto/mldsa` is unavailable under the FIPS module v1.0.0, so a FIPS-restricted profile can't currently offer stdlib ML-DSA.
 
-7. **PHP SDK role.** *Updated r2.* **→ Recommend treating PHP as a *compatibility SDK* for existing PHP applications**, not a dependency of Kryptera Core or the Go-first roadmap. Since CBT/MEOS are planned Go-based, PHP is for already-deployed PHP apps and is never on the critical path: ship it alongside the Go SDK if an existing app needs it, otherwise Phase 3. Confirm whether any current PHP app must integrate at MVP.
+7. **SDK architecture.** ✅ **RESOLVED → see [ADR-0008](decisions/0008-sdk-architecture.md).** Hybrid local + remote SDKs with a consistent high-level API; Go SDK + CLI first; **PHP as a compatibility SDK** for existing apps (not a Core dependency); other languages by demand.
 
-8. **Zero-knowledge / E2E scope.** *Options:* exclude from MVP / design a reviewed ZK mode now. **→ Recommend excluding ZK and E2E (and Kryptera Connect) from MVP** entirely; they require separate dedicated security design and review (§6.13, §14). Confirm the pilot needs only managed/local modes.
+8. **Security / trust models.** ✅ **RESOLVED → see [ADR-0009](decisions/0009-security-trust-models.md).** Multiple trust models, phased: managed + local in the MVP; customer-controlled/hardware/offline/air-gapped later; **zero-knowledge and E2E excluded from MVP**, requiring a separate reviewed design. Managed ≠ ZK ≠ E2E.
 
-9. **Primary market & data-residency emphasis.** Where should Phase 7 host, and which compliance regime leads — NDPA-first (Nigeria/Africa sovereignty angle) or GDPR/SOC2-first (global/EU)? This shapes hosting region, billing provider priority (Paystack/Flutterwave vs Stripe), and compliance roadmap. **→ Recommend NDPA + sovereignty as the lead narrative** given MegaMind's base and the market gap identified in Part 2, with GDPR/SOC2 as fast-follow. Needs business sign-off.
+9. **Market strategy & data residency.** ✅ **RESOLVED → see [ADR-0010](decisions/0010-market-strategy.md).** **Global-first, region-aware** (data-residency controls, regional deployment, multi-provider billing incl. Paystack/Flutterwave + Stripe). *This overrides the earlier region-first recommendation below; sovereignty remains a supported capability, not the lead narrative.*
 
-10. **Independent security reviewer engagement.** Who/when/budget for the mandatory review before pilot (Phase 5) and release (Phase 6)? **→ Recommend identifying and budgeting the reviewer during Phase 0**, since review lead time is on the critical path and §25/§26 make it non-optional. Needs budget approval.
+10. **Security assurance.** ✅ **RESOLVED → see [ADR-0011](decisions/0011-security-assurance.md).** Continuous automated testing + **independent audits before Phase 5 and Phase 6** + responsible disclosure; reviewer budgeted in Phase 0 (on the critical path).
 
 ---
 

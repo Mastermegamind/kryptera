@@ -1,0 +1,28 @@
+# Kryptera CODEOWNERS
+# Owners are requested for review automatically on matching paths.
+# NOTE: During the single-maintainer phase, required-review enforcement is relaxed in branch
+# protection so development is not blocked (see docs/governance/development-workflow.md).
+# Replace @Mastermegamind with a dedicated team (e.g. @MegaMind/kryptera-maintainers,
+# @MegaMind/kryptera-crypto, @MegaMind/kryptera-security) as the team grows.
+
+# Default owner for everything
+*                           @Mastermegamind
+
+# Governance, licensing, and decisions — high-sensitivity
+/AGENTS.md                  @Mastermegamind
+/LICENSE                    @Mastermegamind
+/LICENSING.md               @Mastermegamind
+/LICENSES/                  @Mastermegamind
+/NOTICE                     @Mastermegamind
+/TRADEMARK.md               @Mastermegamind
+/CLA.md                     @Mastermegamind
+/SECURITY.md                @Mastermegamind
+/.github/                   @Mastermegamind
+/docs/decisions/            @Mastermegamind
+/docs/governance/           @Mastermegamind
+
+# Cryptography-critical areas (paths reserved for when implementation begins) —
+# must be reviewed by a crypto-competent owner / security reviewer.
+# /core/                    @Mastermegamind
+# /server/keys/             @Mastermegamind
+# /server/auth/             @Mastermegamind

@@ -1,0 +1,10 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability (private)
+    url: https://github.com/Mastermegamind/kryptera/security/advisories/new
+    about: >
+      Do NOT open a public issue for security vulnerabilities. Use GitHub private vulnerability
+      reporting. See SECURITY.md.
+  - name: Questions & discussion
+    url: https://github.com/Mastermegamind/kryptera/discussions
+    about: For general questions, ideas, and discussion (enable Discussions to use this).

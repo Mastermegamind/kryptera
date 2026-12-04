@@ -19,7 +19,17 @@ air-gapped sovereign deployment.
 | Path | What it is |
 |---|---|
 | [`kryptera.md`](kryptera.md) | The master project development prompt (requirements source of truth). |
-| [`docs/00-architecture-feasibility-assessment.md`](docs/00-architecture-feasibility-assessment.md) | Architecture & feasibility assessment: vision, competitive analysis, architecture, security, open-core strategy, MVP, roadmap, and decisions awaiting approval. |
+| [`docs/00-architecture-feasibility-assessment.md`](docs/00-architecture-feasibility-assessment.md) | Architecture & feasibility assessment: vision, competitive analysis, architecture, security, open-core strategy, MVP, roadmap, and decisions. |
+| [`docs/decisions/`](docs/decisions/) | Decision register and Architecture Decision Records (ADRs). |
+| [`docs/governance/`](docs/governance/) | Development workflow, code-review and security-review policies. |
+| [`docs/risks/`](docs/risks/) | Risk register. |
+| [`AGENTS.md`](AGENTS.md) | Binding operating rules for AI coding agents (and humans) on Kryptera. |
+| [`LICENSING.md`](LICENSING.md) · [`CONTRIBUTING.md`](CONTRIBUTING.md) · [`SECURITY.md`](SECURITY.md) | Licensing map, contribution guide, security policy. |
+
+## Working here
+
+`main` is protected; changes land via pull request (see [`docs/governance/development-workflow.md`](docs/governance/development-workflow.md)).
+All contributors — human and AI — follow [`AGENTS.md`](AGENTS.md).
 
 ## Principles
 
@@ -32,11 +42,19 @@ It never invents proprietary cryptographic algorithms, and it makes no claim to 
 
 ## Licensing
 
-Licensing is **not yet finalized** and is subject to legal review. The proposed model is
-open-core: an Apache-2.0 open-source core (cryptographic engine, formats, SDKs, CLI,
-verification libraries, test vectors) with proprietary managed-cloud and enterprise
-components. See the assessment (§5, §8) for the open questions.
+Kryptera uses a **multi-licence open-core** model (approved for planning in
+[ADR-0001](docs/decisions/0001-licensing-and-ip-architecture.md); **legal wording pending review**):
+
+- **Apache-2.0** — Core, SDKs, CLI, protocol specs, verification libraries, test vectors, docs
+  (root [`LICENSE`](LICENSE)).
+- **BSL 1.1 → Apache-2.0 after 4 years** — server and selected key-management services (DRAFT).
+- **Commercial / proprietary** — Enterprise, Cloud, Sovereign, and premium components.
+
+See [`LICENSING.md`](LICENSING.md) for the authoritative component→licence map and the open legal
+questions. BSL and Commercial terms in this repo are **DRAFT, not yet in effect**. "Kryptera" and
+branding are trademarks of MegaMind Technologies LTD ([`TRADEMARK.md`](TRADEMARK.md)).
 
 ---
 
-© MegaMind Technologies LTD. All rights reserved pending the adoption of an open-source license.
+© 2026 MegaMind Technologies LTD. See [`LICENSING.md`](LICENSING.md) — components are licensed under
+Apache-2.0, BSL 1.1 (draft), or the Kryptera Commercial License as noted.
