@@ -9,7 +9,8 @@
 | **Status** | Draft for review — **no production code should be written until §8 decisions are approved** |
 | **Date** | 2026-12-04 |
 | **Scope** | Parts 1–8 of the First Assignment |
-| **Verified against** | Go 1.24 release notes, NIST FIPS 203/204/205, Cloudflare CIRCL, Trail of Bits PQ-Go (Nov 2025) |
+| **Verified against** | Go 1.24 & **Go 1.27** release notes, NIST FIPS 203/204/205, Cloudflare CIRCL, Trail of Bits PQ-Go (Nov 2025) |
+| **Revision** | r2 (2026-12-04) — updated for Go 1.27 `crypto/mldsa` (stdlib ML-DSA) and PHP SDK framing |
 
 > **How to read this document.** Statements are tagged for honesty per master-prompt §31:
 > **[CONFIRMED]** = stated as a requirement in the master prompt or a verified external fact.
@@ -75,6 +76,43 @@ Everything sits on **Kryptera Core** (the engine) and the **Provider + Algorithm
 
 The right mental model: **Core + Keys + Sign are the trunk; everything else is branches.** Build the trunk extremely well; grow branches only on validated demand (§9 Phase 9 agrees).
 
+### 1.5 Recommended starting direction — the first five products
+
+Although the master prompt covers the entire future ecosystem, the near-term focus is **five products**, built on the open-source Core and rolled out in sequence (not simultaneously):
+
+```mermaid
+graph TD
+    CORE["<b>KRYPTERA CORE</b><br/>Open-source foundation"]
+    KEYS["Kryptera Keys<br/>Key management"]
+    SDK["Kryptera SDK<br/>Developer integration"]
+    SIGN["Kryptera Sign<br/>Digital trust"]
+    CLOUD["Kryptera Cloud<br/>Commercial services"]
+
+    CORE --> KEYS
+    CORE --> SDK
+    KEYS --> SIGN
+    SDK --> CLOUD
+
+    classDef core fill:#1f7a3d,stroke:#0f3d1f,color:#ffffff,font-weight:bold;
+    classDef prod fill:#0d1f14,stroke:#1f7a3d,color:#e8f5ec;
+    class CORE core;
+    class KEYS,SDK,SIGN,CLOUD prod;
+```
+
+*A product of MegaMind Technologies LTD.*
+
+**Read this as a sequence, not a parallel build.** It maps onto the roadmap (§7) as follows, so the dependency order is explicit:
+
+| Product (diagram) | Covers | Phase (§7) | In first MVP? |
+|---|---|---|---|
+| **Kryptera Core** | Crypto engine, formats, registries | Phase 1 | **Yes** |
+| **Kryptera Keys** | Key lifecycle, envelope encryption | Phase 2 | **Yes** |
+| **Kryptera SDK** | Go + PHP SDKs, CLI, developer integration | Phases 2–3 | **Yes** (Go SDK + CLI core; PHP per §8.7) |
+| **Kryptera Sign** | Digital signatures, verification, digital trust | Phase 4 | No — follows the MVP |
+| **Kryptera Cloud** | Managed multi-tenant commercial services | Phase 7 | No — follows public release |
+
+So the **MVP (§6) is the first three** of these five (Core, Keys, SDK/CLI); **Sign and Cloud are the next two steps** after the MVP is built and independently reviewed. Keeping the sequence visible prevents the most common failure mode for a project this size: trying to build all five at once with a small team.
+
 ---
 
 ## Part 2 — Competitive analysis
@@ -139,7 +177,7 @@ kryptera/                      (monorepo — see §5.2)
 
 | Layer | Choice | Note |
 |---|---|---|
-| Backend lang | **Go** (current stable, 1.24+) | [CONFIRMED]. 1.24 gives native `crypto/mlkem`, `crypto/sha3`, `crypto/hkdf`, `crypto/pbkdf2`, and FIPS 140-3 module mode. |
+| Backend lang | **Go** (build on **1.27+**) | [CONFIRMED]. 1.24 gave native `crypto/mlkem`, `crypto/sha3`, `crypto/hkdf`, `crypto/pbkdf2`, and FIPS 140-3 module mode; **1.27 (Aug 2026) adds `crypto/mldsa`** (ML-DSA, FIPS 204) plus X.509 and TLS 1.3 ML-DSA support. Target 1.27+ so PQ signatures come from stdlib. |
 | HTTP | **net/http (Go 1.22+ routing) or Chi** | [RECOMMENDATION] Start with stdlib routing; add Chi only if middleware ergonomics demand it. Avoid heavy frameworks. |
 | Internal/external RPC | **gRPC + Protobuf** for service-to-service and perf-critical; **REST+OpenAPI** for public API | [CONFIRMED §9.1, §15]. |
 | DB | **PostgreSQL** | [CONFIRMED §9.4]. Use RLS for tenant isolation defense-in-depth. Never store plaintext secrets/private keys. |
@@ -156,19 +194,21 @@ Define a **`Provider` interface** in `core/provider`. Ship these implementations
 
 | Provider | Primitives | Source | When | Confidence |
 |---|---|---|---|---|
-| **SoftwareProvider (default)** | AEAD (AES-256-GCM, (X)ChaCha20-Poly1305), ML-KEM-768/1024, X25519, ECDH/ECDSA, Ed25519, RSA, SHA-2/3, HKDF, HMAC, Argon2id, PBKDF2 | **Go stdlib** (`crypto/*`, `crypto/mlkem`, `golang.org/x/crypto` for Argon2id/XChaCha20) | MVP | **High** — all in-stdlib or x/crypto. [CONFIRMED available.] |
-| **PQSignProvider** | ML-DSA-44/65/87, SLH-DSA | **External Go lib** — Cloudflare CIRCL *or* Trail of Bits PQ-Go | MVP (signatures) | **Medium** — see [RISK] below. |
+| **SoftwareProvider (default)** | AEAD (AES-256-GCM, (X)ChaCha20-Poly1305), ML-KEM-768/1024, **ML-DSA-44/65/87**, X25519, ECDH/ECDSA, Ed25519, RSA, SHA-2/3, HKDF, HMAC, Argon2id, PBKDF2 | **Go stdlib** (`crypto/*`, `crypto/mlkem`, **`crypto/mldsa`**, `golang.org/x/crypto` for Argon2id/XChaCha20) | MVP | **High** — all in-stdlib or x/crypto as of Go 1.27. [CONFIRMED available.] |
+| **SLHSignProvider** | SLH-DSA (FIPS 205) | **External Go lib** — Cloudflare CIRCL *or* Trail of Bits PQ-Go | when SLH-DSA is needed | **Medium** — still not in stdlib; see [RISK] below. |
 | **PKCS11Provider** | HSM-backed keys/ops | `miekg/pkcs11` or vendor | Enterprise phase | Medium. |
 | **CloudKMSProvider** | AWS/GCP/Azure KMS as external KEK | cloud SDKs | Cloud/Enterprise | Medium. |
 | **TPMProvider** | TPM 2.0 | `go-tpm` | later | Low/later. |
 
-**[RISK — PQC signature dependency, HIGH priority for the risk register]**
-ML-KEM is in the Go standard library (1.24), which is excellent — key establishment is on solid, maintained ground. **But ML-DSA and SLH-DSA are *not* in the Go stdlib as of this writing.** Options:
-- **Cloudflare CIRCL** — covers ML-KEM-512/768/1024, ML-DSA-44/65/87, SLH-DSA; widely used; **but upstream marks parts experimental** and API stability is not guaranteed.
-- **Trail of Bits PQ-Go** (released Nov 2025) — pure-Go ML-DSA/SLH-DSA built with explicit side-channel care; newer, smaller track record.
-- **Wait for Go stdlib ML-DSA** — cleanest long-term, but no committed ship date.
+**[RISK — PQC signature dependency, now MEDIUM (was HIGH) — the situation improved]**
+Both PQ KEM and ML-DSA signatures are now in the Go **standard library**, which materially de-risks the trunk:
+- **ML-KEM** — `crypto/mlkem` since Go **1.24** (FIPS 203). Settled.
+- **ML-DSA** — `crypto/mldsa` since Go **1.27** (Aug 2026, FIPS 204): ML-DSA-44/65/87, plus `crypto/x509` and TLS 1.3 ML-DSA signature schemes. **This supersedes the earlier recommendation to depend on CIRCL for ML-DSA** — the stdlib is the maintained, review-backed choice. **Evaluate `crypto/mldsa` first.**
+- **SLH-DSA (FIPS 205)** — **still not in stdlib.** If/when SLH-DSA is needed (e.g., a hash-based signature option with conservative assumptions), it requires an external audited provider — **Cloudflare CIRCL** (parts marked experimental) or **Trail of Bits PQ-Go** (Nov 2025, built with explicit side-channel care). Isolate it behind `SLHSignProvider`.
 
-**[RECOMMENDATION]** Wrap signatures behind `PQSignProvider` so the dependency is swappable. For MVP, select **one** (my lean: CIRCL for coverage + adoption, pinned to an exact commit, with the "experimental" status documented honestly in the algorithm registry as **Under review**, not **Recommended**). This is a §8 decision. **Do not represent PQC signatures as production-grade until an independent review covers the chosen library.** [CONFIRMED by §25: "No cryptographic feature shall be represented as production-ready solely because its functional tests pass."]
+**[CAVEAT — FIPS mode]** `crypto/mldsa` is **not available under the FIPS 140-3 Go Cryptographic Module v1.0.0** — its functions return an error in that mode. So a FIPS-validated build cannot rely on stdlib ML-DSA until a later validated module adds it. This feeds Decision §8.6 (FIPS pursuit) and must be tracked.
+
+**[RECOMMENDATION]** Use stdlib `crypto/mlkem` + `crypto/mldsa` as the default PQ provider. Keep CIRCL / Trail of Bits available behind a provider interface **only** where stdlib doesn't reach (SLH-DSA, or extra parameter sets/functionality). Register ML-KEM and ML-DSA as **Recommended** once an independent review covers Kryptera's *integration and formats* (the standardized primitives themselves are stdlib-backed); keep SLH-DSA **Under review** until its external library is reviewed. **Still do not represent any PQC feature as production-grade before independent review** [CONFIRMED §25].
 
 ### 3.4 Self-describing format & agility layer [CONFIRMED §8 — the core differentiator]
 
@@ -237,7 +277,7 @@ Private keys encrypted at rest; key ops access-controlled and audited; export of
 ### 4.4 Cryptographic limitations to state honestly [CONFIRMED §4, §31 anti-hype rules]
 
 - **Not** quantum-proof, unhackable, NIST-certified, or FIPS-validated merely by using standardized algorithms.
-- PQC algorithms are young; parameter/standard changes remain possible. ML-DSA/SLH-DSA Go implementations are **not yet stdlib** and carry maturity risk.
+- PQC algorithms are young; parameter/standard changes remain possible. ML-KEM and ML-DSA are now in the Go stdlib (`crypto/mlkem` 1.24, `crypto/mldsa` 1.27); **SLH-DSA is not yet stdlib** and, where used, carries external-dependency maturity risk. Note stdlib `crypto/mldsa` is unavailable under the current FIPS 140-3 module.
 - Go cannot guarantee memory zeroization.
 - Managed mode ≠ zero-knowledge ≠ end-to-end; a terminating gateway is not E2E (§6.7).
 - Tamper-evident logs have limits (a fully compromised writer can still mislead before detection) — document them (§18).
@@ -286,10 +326,10 @@ DCO or CLA; code-review requirements; CODEOWNERS; security-sensitive code requir
 
 ### 6.1 MVP scope [CONFIRMED §29, lightly sequenced by me]
 
-A small team can realistically build and *maintain* this. In priority order:
+The MVP is the **first three of the five starting-direction products** (§1.5): **Core**, **Keys**, and the **SDK/CLI** developer surface. Sign and Cloud follow in later phases. A small team can realistically build and *maintain* this. In priority order:
 
-1. **Kryptera Core** — SoftwareProvider: AES-256-GCM + XChaCha20-Poly1305; ML-KEM-768/1024 (stdlib); Ed25519/ECDSA/X25519/RSA; SHA-2/3, HKDF, HMAC, Argon2id; `crypto/rand`. Algorithm registry + lifecycle states. Versioned self-describing format. NIST KATs + interop test vectors.
-2. **PQ signatures** — ML-DSA via `PQSignProvider` (chosen lib, pinned), registered as **Under review**.
+1. **Kryptera Core** — SoftwareProvider on Go **1.27+**: AES-256-GCM + XChaCha20-Poly1305; ML-KEM-768/1024 (`crypto/mlkem`); **ML-DSA-44/65/87 (`crypto/mldsa`)**; Ed25519/ECDSA/X25519/RSA; SHA-2/3, HKDF, HMAC, Argon2id; `crypto/rand`. Algorithm registry + lifecycle states. Versioned self-describing format. NIST KATs + interop test vectors.
+2. **PQ signatures** — ML-DSA via **stdlib `crypto/mldsa`** (no external dependency). SLH-DSA deferred until needed (external provider behind `SLHSignProvider`). Register ML-DSA as **Recommended** only after the integration review; otherwise **Under review**.
 3. **Kryptera Keys** — generate/rotate/version/revoke/disable/enable/destroy; envelope encryption; software-protected RPK→OMK→KEK→DEK; key metadata in Postgres (wrapped only).
 4. **Server** — REST API (OpenAPI) for the §15 core endpoints (keys + crypto encrypt/decrypt/sign/verify/wrap/unwrap/hash + health); request validation; consistent errors; rate limiting.
 5. **Auth & authz** — email+password (Argon2id) **and** scoped API credentials for machines; RBAC + resource-level permissions; short-lived tokens. (Passkeys/SSO/OIDC → later.)
@@ -297,7 +337,7 @@ A small team can realistically build and *maintain* this. In priority order:
 7. **Audit logging** — structured, never logging secrets/keys; actor/op/resource/keyid/version/alg/result/request-id.
 8. **Kryptera CLI** — `init, login, status, encrypt, decrypt, sign, verify, hash, key generate|list|rotate|revoke, algorithms list, policy validate, version`. No secrets via argv/history/logs.
 9. **Kryptera Go SDK** — local ops + remote API.
-10. **Kryptera PHP SDK** — remote API (local crypto later). [ASSUMPTION: PHP is prioritized because MegaMind's existing products (CBT/MEOS) appear PHP-based — please confirm; if not, consider dropping PHP from the *first* MVP per §3.3 "prioritize SDKs by actual demand."]
+10. **Kryptera PHP SDK** — a **compatibility SDK** for *existing* PHP applications, talking to the remote API (no local PQC in PHP). It is **not** a dependency of Kryptera Core or of the Go-based roadmap — Core and CBT/MEOS are Go-first; PHP exists to let already-deployed PHP apps integrate. Given the planned Go-based CBT architecture, PHP can ship alongside the Go SDK if an existing PHP app needs it, or slip to Phase 3 proper otherwise — it is never on the critical path.
 11. **Deployment** — single binary + Docker Compose (Postgres); self-hosted + local modes only.
 12. **Docs** — quick-start, API reference (OpenAPI), security guidance, format spec, migration notes.
 13. **Automated security testing** — unit, KAT/NIST vectors, negative-authz, cross-tenant isolation, nonce-handling, downgrade-resistance, fuzz on parsers, race detection.
@@ -315,6 +355,8 @@ Dashboard, billing, Vault dynamic secrets, PKI/CA, Trust, Gateway, Audit-scan, T
 ## Part 7 — Implementation roadmap
 
 > Effort figures are **[ESTIMATE]s** and assume a **small team: ~3–4 engineers** (2 Go, 1 crypto-literate reviewer, 1 part-time frontend later) plus access to an **independent security reviewer**. Calendar time assumes some parallelism. These are planning aids, not commitments.
+>
+> The phases below deliver the five starting-direction products (§1.5) in dependency order: **Core** (Phase 1) → **Keys** (Phase 2) → **SDK/CLI** (Phases 2–3) → **Sign** (Phase 4) → **Cloud** (Phase 7). Do not build them in parallel.
 
 | Phase | Deliverables | Depends on | Acceptance criteria | Effort [ESTIMATE] |
 |---|---|---|---|---|
@@ -339,7 +381,7 @@ Each has my recommended option and why. **No production implementation should st
 
 1. **Server licence model.** *Options:* (a) Apache-2.0 everywhere; (b) **Apache-2.0 for Core/SDK/CLI/verify + a source-available licence (BSL 1.1 → Apache after 3–4 yrs) for the server.* **→ Recommend (b).** Keeps the trust-critical crypto fully open and auditable while protecting the commercial managed/enterprise motion from a hyperscaler re-host. Legal review required.
 
-2. **PQC signature dependency.** *Options:* Cloudflare CIRCL / Trail of Bits PQ-Go / wait for Go stdlib. **→ Recommend CIRCL for MVP**, pinned to an exact commit, isolated behind `PQSignProvider`, registered as **Under review** (not Recommended), with a documented migration plan to stdlib ML-DSA when it lands. Reason: broadest coverage + adoption today; the abstraction makes the choice reversible. *(ML-KEM is settled: use Go stdlib `crypto/mlkem`.)*
+2. **PQC signature provider.** *Updated r2 — the landscape changed:* ML-DSA is now in the Go stdlib (`crypto/mldsa`, Go 1.27). **→ Recommend stdlib-first:** use `crypto/mlkem` (KEM) and `crypto/mldsa` (signatures) as the default provider; retain **CIRCL or Trail of Bits behind a provider interface only** for **SLH-DSA** (not in stdlib) or extra functionality. Reason: the stdlib is maintained and review-backed; it removes the earlier CIRCL dependency from the critical path. *Caveat to confirm:* stdlib `crypto/mldsa` is **unavailable under the current FIPS 140-3 module v1.0.0** — if a FIPS-validated build is required (see §8.6), the ML-DSA path needs a separate plan.
 
 3. **Repository strategy.** *Options:* full multi-repo now vs **monorepo first, split at Phase 6.** **→ Recommend monorepo first.** Matches §23's own caution against premature repos; split once the format spec is frozen.
 
@@ -349,7 +391,7 @@ Each has my recommended option and why. **No production implementation should st
 
 6. **FIPS 140-3 pursuit.** *Options:* design-compatible now, validate later / pursue validation early / don't pursue. **→ Recommend "FIPS-ready, not FIPS-claimed":** build on Go's FIPS 140-3 module mode so validation is *possible*, but make **no compliance claims** and defer formal validation until a paying customer requires it (it's costly and slow). Confirm no early customer contractually needs validated FIPS at MVP.
 
-7. **PHP SDK in first MVP.** §29 lists it; §3.3 says prioritize SDKs by demand. **→ Recommend keeping PHP** *only if* MegaMind's CBT/MEOS pilot consumes it (likely). [ASSUMPTION needs confirming.] If the pilot integrates via Go or REST directly, defer PHP to Phase 3 proper.
+7. **PHP SDK role.** *Updated r2.* **→ Recommend treating PHP as a *compatibility SDK* for existing PHP applications**, not a dependency of Kryptera Core or the Go-first roadmap. Since CBT/MEOS are planned Go-based, PHP is for already-deployed PHP apps and is never on the critical path: ship it alongside the Go SDK if an existing app needs it, otherwise Phase 3. Confirm whether any current PHP app must integrate at MVP.
 
 8. **Zero-knowledge / E2E scope.** *Options:* exclude from MVP / design a reviewed ZK mode now. **→ Recommend excluding ZK and E2E (and Kryptera Connect) from MVP** entirely; they require separate dedicated security design and review (§6.13, §14). Confirm the pilot needs only managed/local modes.
 
@@ -376,6 +418,8 @@ On approval of the §8 decisions, I propose to begin **Phase 0** by producing th
 
 - [Go 1.24 Release Notes](https://go.dev/doc/go1.24) — `crypto/mlkem`, `crypto/sha3`, `crypto/hkdf`, `crypto/pbkdf2`, FIPS 140-3 module.
 - [`crypto/mlkem` package docs](https://pkg.go.dev/crypto/mlkem) — ML-KEM-768/1024, FIPS 203.
+- [Go 1.27 Release Notes](https://go.googlesource.com/website/+/refs/heads/master/_content/doc/go1.27.md) — new `crypto/mldsa`, X.509 + TLS 1.3 ML-DSA support (Aug 2026).
+- [`crypto/mldsa` package docs](https://pkg.go.dev/crypto/mldsa) — ML-DSA-44/65/87, FIPS 204; requires Go ≥1.26; unavailable under FIPS 140-3 module v1.0.0.
 - [Cloudflare CIRCL — PQC support](https://developers.cloudflare.com/ssl/post-quantum-cryptography/pqc-support/) and [CIRCL README](https://github.com/cloudflare/circl) — ML-KEM-512/768/1024, ML-DSA-44/65/87, SLH-DSA (parts experimental).
 - [Trail of Bits — pure-Go ML-DSA/SLH-DSA, Nov 2025](https://blog.trailofbits.com/2025/11/14/how-we-avoided-side-channels-in-our-new-post-quantum-go-cryptography-libraries/).
 - NIST **FIPS 203** (ML-KEM), **FIPS 204** (ML-DSA), **FIPS 205** (SLH-DSA), finalized Aug 2024.
