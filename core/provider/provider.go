@@ -22,6 +22,7 @@ import (
 
 	"github.com/Mastermegamind/kryptera/core/aead"
 	"github.com/Mastermegamind/kryptera/core/algorithm"
+	"github.com/Mastermegamind/kryptera/core/sign"
 )
 
 // ErrUnsupportedSuite is returned when a provider is asked for a suite it does
@@ -29,10 +30,11 @@ import (
 var ErrUnsupportedSuite = errors.New("kryptera/provider: suite not supported by provider")
 
 // Capabilities advertises what a provider can do. Slices list the suite/algorithm
-// identifiers the provider supports in each category. KEM, Sign, Hash and KDF are
+// identifiers the provider supports in each category. KEM, Hash and KDF are
 // reserved for later slices and are empty for now.
 type Capabilities struct {
 	AEAD []algorithm.SuiteID
+	Sign []algorithm.SuiteID
 }
 
 // Provider is the pluggable cryptographic backend (docs/02 §2.1). RandomReader
@@ -48,6 +50,12 @@ type Provider interface {
 	Capabilities() Capabilities
 	// AEAD constructs an AEAD for the given suite and key, or ErrUnsupportedSuite.
 	AEAD(suite algorithm.SuiteID, key []byte) (aead.AEAD, error)
+	// GenerateSigner creates a fresh signing key pair for a signature suite.
+	GenerateSigner(suite algorithm.SuiteID) (sign.PrivateKey, error)
+	// SignerFromSeed reconstructs a signing key from its seed.
+	SignerFromSeed(suite algorithm.SuiteID, seed []byte) (sign.PrivateKey, error)
+	// VerifierFromBytes reconstructs a verifying key from its encoded bytes.
+	VerifierFromBytes(suite algorithm.SuiteID, publicKey []byte) (sign.PublicKey, error)
 	// RandomReader returns the provider's CSPRNG.
 	RandomReader() io.Reader
 }
@@ -65,7 +73,14 @@ func (software) Name() string { return "software" }
 func (software) ID() uint16 { return 0 }
 
 func (software) Capabilities() Capabilities {
-	return Capabilities{AEAD: []algorithm.SuiteID{algorithm.SuiteAES256GCM}}
+	return Capabilities{
+		AEAD: []algorithm.SuiteID{algorithm.SuiteAES256GCM},
+		Sign: []algorithm.SuiteID{
+			algorithm.SuiteMLDSA65,
+			algorithm.SuiteEd25519,
+			algorithm.SuiteHybridEd25519MLDSA65,
+		},
+	}
 }
 
 func (software) AEAD(suite algorithm.SuiteID, key []byte) (aead.AEAD, error) {
@@ -75,6 +90,18 @@ func (software) AEAD(suite algorithm.SuiteID, key []byte) (aead.AEAD, error) {
 	default:
 		return nil, ErrUnsupportedSuite
 	}
+}
+
+func (software) GenerateSigner(suite algorithm.SuiteID) (sign.PrivateKey, error) {
+	return sign.Generate(suite)
+}
+
+func (software) SignerFromSeed(suite algorithm.SuiteID, seed []byte) (sign.PrivateKey, error) {
+	return sign.PrivateFromSeed(suite, seed)
+}
+
+func (software) VerifierFromBytes(suite algorithm.SuiteID, publicKey []byte) (sign.PublicKey, error) {
+	return sign.PublicFromBytes(suite, publicKey)
 }
 
 func (software) RandomReader() io.Reader { return rand.Reader }

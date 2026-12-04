@@ -25,13 +25,14 @@ primitives come from `crypto/aes`, `crypto/cipher`, and `crypto/rand`.
 | Package          | Responsibility                                                                    |
 | ---------------- | --------------------------------------------------------------------------------- |
 | `core/algorithm` | Suite identifiers, lifecycle states, and the suite registry (crypto-agility).     |
-| `core/format`    | The `KryptEnvelope v1` self-describing, authenticated wire format (data + wrapped-key). |
+| `core/format`    | The `KryptEnvelope v1` (data + wrapped-key) and `KryptSignature v1` self-describing authenticated wire formats. |
 | `core/aead`      | AEAD primitives (AES-256-GCM) behind a provider-agnostic interface.               |
+| `core/sign`      | Signature primitives — ML-DSA-65 (`crypto/mldsa`), Ed25519, and the Ed25519+ML-DSA-65 hybrid (both must verify) — behind a key abstraction (docs/02 §2.3–§2.4). |
 | `core/provider`  | The `Provider` abstraction (capabilities, not hard-coded algorithms); `SoftwareProvider` over the Go stdlib (docs/02 §2.1, ADR-0005). |
 | `core/keys`      | KEK→DEK key-wrapping (`Wrap`/`Unwrap`) for the RPK→OMK→KEK→DEK hierarchy (docs/03 §3). |
 | `core/keylifecycle` | Key lifecycle state machine (`Pending→Active→Deprecated→…→Destroyed`) with enforced, audited transitions (docs/03 §4). |
 | `core/keyring`   | Rotation orchestration: versions of one logical key, non-destructive `Rotate`, and cheap `RotateAndReWrap` (docs/03 §5). |
-| `core` (root)    | High-level `Seal` / `Open`: secure-by-default authenticated encryption.           |
+| `core` (root)    | High-level `Seal` / `Open` (encryption) and `Sign` / `Verify` (signatures): secure-by-default. |
 
 ## Design properties demonstrated by this slice
 
@@ -63,6 +64,15 @@ primitives come from `crypto/aes`, `crypto/cipher`, and `crypto/rand`.
   grants no capability (fail-closed). Note this is **distinct** from the
   algorithm/suite lifecycle in `core/algorithm` (which gates whether a *suite* may
   be used); this gates whether a *key* may be used.
+- **Signatures with identity binding.** `Sign`/`Verify` produce a
+  `KryptSignature v1` whose signed data is a canonical encoding binding the suite
+  and key identity to the message hash (docs/02 §5.1) — so rewriting the suite id
+  or key id in the header breaks verification (algorithm-/key-substitution
+  resistance). Verification is **fail-closed** (unknown/revoked suites and a
+  key-vs-signature suite mismatch are refused), supports **detached or embedded**
+  messages, and the **hybrid** suite requires *both* component signatures to
+  verify (docs/02 §2.4). SLH-DSA is intentionally absent (needs an external,
+  independently reviewed provider — ADR-0005).
 - **Non-destructive rotation.** `keyring.Rotate` mints a new Active version and
   marks the prior primary Deprecated, so objects wrapped under older versions
   still unwrap during migration. `RotateAndReWrap` re-seals wrapped child keys
@@ -93,10 +103,12 @@ go test -race -cover ./...
 ```
 
 **Not yet covered (required before any production use):** NIST CAVP / known-answer
-test vectors for AES-256-GCM, cross-language interoperability vectors, and
-malformed-input fuzzing of the parser (AGENTS.md §4; tracked in the risk
-register). These are TODO and this slice does **not** establish standards
-conformance.
+test vectors for AES-256-GCM, **ML-DSA and Ed25519**, cross-language
+interoperability vectors, and malformed-input fuzzing of the parsers (AGENTS.md
+§4; tracked in the risk register). These are TODO and this slice does **not**
+establish standards conformance. Note `crypto/mldsa` is unavailable under the
+FIPS 140-3 Go Cryptographic Module v1.0.0 (ADR-0003); a FIPS profile must account
+for that.
 
 **Also out of scope here:** the FIPS-restricted wrapping profile (AES-KWP /
 RFC 5649, docs/03 §3), the key **lifecycle state machine**, custody/RPK sealing,

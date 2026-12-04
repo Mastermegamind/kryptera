@@ -60,6 +60,31 @@ func TestSoftwareProviderUnsupportedSuite(t *testing.T) {
 	}
 }
 
+func TestSoftwareProviderSigning(t *testing.T) {
+	p := Software()
+	if len(p.Capabilities().Sign) == 0 {
+		t.Fatal("no signing capabilities advertised")
+	}
+	priv, err := p.GenerateSigner(algorithm.SuiteMLDSA65)
+	if err != nil {
+		t.Fatalf("GenerateSigner: %v", err)
+	}
+	// SignerFromSeed reconstructs an equivalent key.
+	priv2, err := p.SignerFromSeed(algorithm.SuiteMLDSA65, priv.Seed())
+	if err != nil {
+		t.Fatalf("SignerFromSeed: %v", err)
+	}
+	msg := []byte("provider signing")
+	sig, _ := priv2.Sign(msg)
+	pub, err := p.VerifierFromBytes(algorithm.SuiteMLDSA65, priv.Public().Bytes())
+	if err != nil {
+		t.Fatalf("VerifierFromBytes: %v", err)
+	}
+	if err := pub.Verify(msg, sig); err != nil {
+		t.Errorf("verify key reconstructed via provider: %v", err)
+	}
+}
+
 func TestSoftwareProviderRandomReader(t *testing.T) {
 	p := Software()
 	a := make([]byte, 32)
