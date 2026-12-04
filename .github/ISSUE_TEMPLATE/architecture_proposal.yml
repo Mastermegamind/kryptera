@@ -1,0 +1,56 @@
+name: Architecture proposal
+description: Propose an architectural decision or change (precursor to an ADR)
+labels: ["architecture", "adr", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this for changes to module boundaries, cryptographic providers/algorithms, data
+        formats, the key hierarchy, databases, or technology choices. If accepted, this becomes an
+        **ADR** in `docs/decisions/`. See [AGENTS.md](../blob/main/AGENTS.md) §2.
+  - type: input
+    id: title
+    attributes:
+      label: Proposed decision (one line)
+      placeholder: "e.g. Adopt X for Y"
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: What problem/forces motivate this decision?
+    validations:
+      required: true
+  - type: textarea
+    id: decision
+    attributes:
+      label: Proposed decision
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Options with advantages/disadvantages.
+    validations:
+      required: true
+  - type: textarea
+    id: security
+    attributes:
+      label: Security implications
+    validations:
+      required: true
+  - type: textarea
+    id: commercial
+    attributes:
+      label: Commercial / licensing implications
+  - type: textarea
+    id: limitations
+    attributes:
+      label: Known limitations & dependencies
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: How will we know this is correctly implemented?

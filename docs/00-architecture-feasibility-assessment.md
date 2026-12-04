@@ -313,7 +313,7 @@ Private keys encrypted at rest; key ops access-controlled and audited; export of
 
 ### 5.3 Licensing [CONFIRMED proposal = Apache-2.0, subject to legal review]
 
-> ✅ **This is now decided — see [ADR-0001 — Licensing and IP Architecture](adr/0001-licensing-and-ip-architecture.md)** (Accepted, pending legal review). Summary below; the ADR is authoritative.
+> ✅ **This is now decided — see [ADR-0001 — Licensing and IP Architecture](decisions/0001-licensing-and-ip-architecture.md)** (Accepted, pending legal review). Summary below; the ADR is authoritative.
 
 - **Apache-2.0** for Core/SDK/CLI/protocol/verify/test-vectors — good patent grant, permissive, maximizes adoption, lets a bank embed the SDK in a proprietary app.
 - **BSL 1.1 (→ Apache-2.0 after 4 years)** for the server and service infrastructure (Keys, Vault, Gateway, PKI, Audit) — source-available and auditable, but competing managed/hosted re-hosting is restricted for the conversion window (the HashiCorp/MariaDB/Cockroach pattern). BSL is "source-available," **not** OSI "open source," until conversion.
@@ -384,7 +384,7 @@ Dashboard, billing, Vault dynamic secrets, PKI/CA, Trust, Gateway, Audit-scan, T
 
 Each has my recommended option and why. **No production implementation should start until these are resolved (§32).**
 
-1. **Server licence model.** ✅ **RESOLVED → see [ADR-0001](adr/0001-licensing-and-ip-architecture.md)** (Accepted, pending legal review). Three tiers: **Apache-2.0** (Core/SDK/CLI/protocol/verify/test-vectors), **BSL 1.1 → Apache after 4 yrs** (server, Keys, Vault, Gateway, PKI, Audit), **Commercial/proprietary** (Enterprise, Cloud, Sovereign, etc.), plus a post-quantum (ML-DSA) signed **License Manager** and a **CLA**. *Open items tracked in the ADR:* OI-1 Sign's verification libraries must stay Apache (not fully Commercial); OI-3 repo visibility; OI-4 legal review of the BSL grant/CLA.
+1. **Server licence model.** ✅ **RESOLVED → see [ADR-0001](decisions/0001-licensing-and-ip-architecture.md)** (Accepted, pending legal review). Three tiers: **Apache-2.0** (Core/SDK/CLI/protocol/verify/test-vectors), **BSL 1.1 → Apache after 4 yrs** (server, Keys, Vault, Gateway, PKI, Audit), **Commercial/proprietary** (Enterprise, Cloud, Sovereign, etc.), plus a post-quantum (ML-DSA) signed **License Manager** and a **CLA**. *Open items tracked in the ADR:* OI-1 Sign's verification libraries must stay Apache (not fully Commercial); OI-3 repo visibility; OI-4 legal review of the BSL grant/CLA.
 
 2. **PQC signature provider.** *Updated r2 — the landscape changed:* ML-DSA is now in the Go stdlib (`crypto/mldsa`, Go 1.27). **→ Recommend stdlib-first:** use `crypto/mlkem` (KEM) and `crypto/mldsa` (signatures) as the default provider; retain **CIRCL or Trail of Bits behind a provider interface only** for **SLH-DSA** (not in stdlib) or extra functionality. Reason: the stdlib is maintained and review-backed; it removes the earlier CIRCL dependency from the critical path. *Caveat to confirm:* stdlib `crypto/mldsa` is **unavailable under the current FIPS 140-3 module v1.0.0** — if a FIPS-validated build is required (see §8.6), the ML-DSA path needs a separate plan.
 
@@ -392,9 +392,9 @@ Each has my recommended option and why. **No production implementation should st
 
 4. **Default symmetric AEAD.** §7.5 names **AES-256-GCM** as the proposed general-purpose default. **→ Recommend confirming AES-256-GCM default, with XChaCha20-Poly1305 as the preferred choice where large/streaming nonces or misuse-resistance matter.** Confirm this is acceptable (vs. a ChaCha-first default on platforms without AES-NI).
 
-5. **Root Protection Key custody for MVP.** *Options:* software (passphrase/KDF-derived) only / require an external KMS / require HSM. **→ Recommend software RPK for MVP + self-host**, with KMS/HSM providers added in Enterprise. Confirm this is acceptable for the pilot's threat model, or whether pilot requires hardware backing from day one.
+5. **Root Protection Key custody for MVP.** ✅ **RESOLVED → see [ADR-0002](decisions/0002-root-key-custody-and-provider-architecture.md).** Pluggable `KeyCustodyProvider` architecture from day one; **software-protected RPK for the MVP**; OS keystore/TPM/PKCS#11/HSM/cloud-KMS/customer/offline added later. Custody implementation requires threat modelling + independent review before coding; software ≠ hardware guarantees (labelled explicitly).
 
-6. **FIPS 140-3 pursuit.** *Options:* design-compatible now, validate later / pursue validation early / don't pursue. **→ Recommend "FIPS-ready, not FIPS-claimed":** build on Go's FIPS 140-3 module mode so validation is *possible*, but make **no compliance claims** and defer formal validation until a paying customer requires it (it's costly and slow). Confirm no early customer contractually needs validated FIPS at MVP.
+6. **FIPS 140-3 pursuit.** ✅ **RESOLVED → see [ADR-0003](decisions/0003-fips-and-cryptographic-compliance-strategy.md).** "FIPS-conscious, validation deferred": build on Go's FIPS 140-3 module mode, implement **versioned policy profiles** (Standard/Post-Quantum/Hybrid/FIPS-restricted/Legacy/Custom), make **no compliance claims** without evidence. Caveat captured: stdlib `crypto/mldsa` is unavailable under the FIPS module v1.0.0, so a FIPS-restricted profile can't currently offer stdlib ML-DSA.
 
 7. **PHP SDK role.** *Updated r2.* **→ Recommend treating PHP as a *compatibility SDK* for existing PHP applications**, not a dependency of Kryptera Core or the Go-first roadmap. Since CBT/MEOS are planned Go-based, PHP is for already-deployed PHP apps and is never on the critical path: ship it alongside the Go SDK if an existing app needs it, otherwise Phase 3. Confirm whether any current PHP app must integrate at MVP.
 

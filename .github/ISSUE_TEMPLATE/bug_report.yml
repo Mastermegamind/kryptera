@@ -1,0 +1,55 @@
+name: Bug report
+description: Report a defect in Kryptera (NOT security vulnerabilities)
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Do NOT report security vulnerabilities here.** See [SECURITY.md](../blob/main/SECURITY.md)
+        and use private vulnerability reporting. Public bug reports must not contain secrets,
+        private keys, or customer data.
+  - type: checkboxes
+    id: preconditions
+    attributes:
+      label: Preconditions
+      options:
+        - label: This is NOT a security vulnerability (those go through private reporting).
+          required: true
+        - label: I searched existing issues and this is not a duplicate.
+          required: true
+        - label: My report contains no secrets, keys, or personal data.
+          required: true
+  - type: input
+    id: component
+    attributes:
+      label: Component
+      placeholder: "e.g. Core, CLI, Go SDK, server, docs"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version / commit
+      placeholder: "e.g. v0.1.0 or commit SHA"
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. ...
+        2. ...
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: "OS, Go version, deployment mode (local / self-hosted / Docker)"
