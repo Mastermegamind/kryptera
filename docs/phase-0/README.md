@@ -7,7 +7,7 @@ Status: started; all ten planning ADRs accepted. No production implementation au
 | [Security Threat Model](01-security-threat-model.md) | Draft for review | ADRs |
 | [Cryptographic architecture](02-cryptographic-architecture.md) | Draft for review | Threat model |
 | [Algorithm registry](03-algorithm-registry.md) | Draft for review | Crypto architecture |
-| Provider interface | Pending | Algorithm registry |
+| [Provider interface](04-provider-interface.md) | Draft for review | Algorithm registry |
 | Cryptographic policy engine | Pending | Registry and provider interface |
 | Encrypted data and signature formats | Pending | Registry and provider review |
 | Key management architecture | Pending | Threat model, crypto design |
