@@ -22,6 +22,7 @@ air-gapped sovereign deployment.
 | [`docs/00-architecture-feasibility-assessment.md`](docs/00-architecture-feasibility-assessment.md) | Architecture & feasibility assessment: vision, competitive analysis, architecture, security, open-core strategy, MVP, roadmap, and decisions. |
 | [`docs/01-security-threat-model.md`](docs/01-security-threat-model.md) | Security threat model (v0.1 draft): assets, trust boundaries, threat analysis, mitigations, residual risks. |
 | [`docs/02-cryptographic-architecture-and-format-spec.md`](docs/02-cryptographic-architecture-and-format-spec.md) | Cryptographic architecture + data format spec (v0.1 draft): providers, registry, key hierarchy, `KryptEnvelope`/`KryptSignature` formats. |
+| [`docs/03-key-management-architecture.md`](docs/03-key-management-architecture.md) | Key management architecture + key lifecycle (v0.1 draft): hierarchy, key-wrapping, rotation, custody, access control, storage. |
 | [`docs/decisions/`](docs/decisions/) | Decision register and Architecture Decision Records (ADRs). |
 | [`docs/governance/`](docs/governance/) | Development workflow, code-review and security-review policies. |
 | [`docs/risks/`](docs/risks/) | Risk register. |
