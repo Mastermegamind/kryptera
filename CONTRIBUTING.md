@@ -1,0 +1,2 @@
+# Contributing
+Read AGENTS.md and the [workflow](docs/governance/development-workflow.md). Open an issue for non-sensitive proposals, create a feature branch, submit a focused PR with tests, documentation, licence provenance and risk analysis. Do not submit secrets or vulnerabilities publicly. External contributions are not accepted until the CLA and licensing terms are legally finalized; do not imply that a DCO substitutes for the CLA. Security-sensitive changes require qualified independent review before production use.

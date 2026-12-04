@@ -1,0 +1,16 @@
+name: Bug report
+description: Report a non-security defect
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Expected and actual behavior
+      description: Do not include secrets or security vulnerabilities.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction and environment
+    validations:
+      required: true

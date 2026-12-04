@@ -1,0 +1,2 @@
+# Code review
+Review scope, ADR alignment, correctness, authorization, tenancy, error handling, dependencies, licence boundaries and test evidence. For solo maintenance, record self-review and limitations; never label self-review independent. Resolve findings before merge. Crypto-critical code must receive qualified independent review before production use. Do not merge unapproved architecture or silently change defaults.

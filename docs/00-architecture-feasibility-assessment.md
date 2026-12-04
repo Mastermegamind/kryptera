@@ -390,11 +390,11 @@ Each has my recommended option and why. **No production implementation should st
 
 3. **Repository strategy.** *Options:* full multi-repo now vs **monorepo first, split at Phase 6.** **→ Recommend monorepo first.** Matches §23's own caution against premature repos; split once the format spec is frozen.
 
-4. **Default symmetric AEAD.** §7.5 names **AES-256-GCM** as the proposed general-purpose default. **→ Recommend confirming AES-256-GCM default, with XChaCha20-Poly1305 as the preferred choice where large/streaming nonces or misuse-resistance matter.** Confirm this is acceptable (vs. a ChaCha-first default on platforms without AES-NI).
+4. **Default symmetric AEAD.** §7.5 names **AES-256-GCM** as the proposed general-purpose default. **→ Recommend confirming AES-256-GCM default, with XChaCha20-Poly1305 as the preferred choice where random nonce collision risk is a concern (not nonce-misuse resistance; streaming requires a reviewed framing design).** Confirm this is acceptable (vs. a ChaCha-first default on platforms without AES-NI).
 
-5. **Root Protection Key custody for MVP.** *Options:* software (passphrase/KDF-derived) only / require an external KMS / require HSM. **→ Recommend software RPK for MVP + self-host**, with KMS/HSM providers added in Enterprise. Confirm this is acceptable for the pilot's threat model, or whether pilot requires hardware backing from day one.
+5. **Root Protection Key custody for MVP.** Accepted for architecture planning; see [ADR-0002](adr/0002-root-key-custody.md). Software custody for MVP, extensible provider boundary; exact design and pilot suitability require threat-model review.
 
-6. **FIPS 140-3 pursuit.** *Options:* design-compatible now, validate later / pursue validation early / don't pursue. **→ Recommend "FIPS-ready, not FIPS-claimed":** build on Go's FIPS 140-3 module mode so validation is *possible*, but make **no compliance claims** and defer formal validation until a paying customer requires it (it's costly and slow). Confirm no early customer contractually needs validated FIPS at MVP.
+6. **FIPS 140-3 pursuit.** Accepted for architecture planning; see [ADR-0003](adr/0003-fips-strategy.md). Separate restricted policy, verify exact module and environment; formal validation deferred. Customer contractual requirements remain to be confirmed.
 
 7. **PHP SDK role.** *Updated r2.* **→ Recommend treating PHP as a *compatibility SDK* for existing PHP applications**, not a dependency of Kryptera Core or the Go-first roadmap. Since CBT/MEOS are planned Go-based, PHP is for already-deployed PHP apps and is never on the critical path: ship it alongside the Go SDK if an existing app needs it, otherwise Phase 3. Confirm whether any current PHP app must integrate at MVP.
 

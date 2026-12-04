@@ -1,0 +1,2 @@
+# Security review
+Review threat model, trust boundaries, key lifecycle, provider provenance, randomness, nonce limits, authenticated metadata, downgrade resistance, parser fuzzing, tenant isolation, logging, backup and recovery. Require known-answer and interoperability tests where applicable. Independent reviewer and budget remain open (decision 10). Track findings, remediation and retest evidence; block production use until critical findings are resolved and residual risk is explicitly accepted. No compliance claims without evidence.

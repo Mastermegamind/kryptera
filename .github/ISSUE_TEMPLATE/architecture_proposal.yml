@@ -1,0 +1,9 @@
+name: Architecture proposal
+description: Propose an architectural decision
+body:
+  - type: textarea
+    id: decision
+    attributes:
+      label: Context, options, recommendation, security and licensing implications
+    validations:
+      required: true
