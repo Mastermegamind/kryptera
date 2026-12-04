@@ -29,6 +29,7 @@ primitives come from `crypto/aes`, `crypto/cipher`, and `crypto/rand`.
 | `core/aead`      | AEAD primitives (AES-256-GCM) behind a provider-agnostic interface.               |
 | `core/provider`  | The `Provider` abstraction (capabilities, not hard-coded algorithms); `SoftwareProvider` over the Go stdlib (docs/02 §2.1, ADR-0005). |
 | `core/keys`      | KEK→DEK key-wrapping (`Wrap`/`Unwrap`) for the RPK→OMK→KEK→DEK hierarchy (docs/03 §3). |
+| `core/keylifecycle` | Key lifecycle state machine (`Pending→Active→Deprecated→…→Destroyed`) with enforced, audited transitions (docs/03 §4). |
 | `core` (root)    | High-level `Seal` / `Open`: secure-by-default authenticated encryption.           |
 
 ## Design properties demonstrated by this slice
@@ -53,6 +54,14 @@ primitives come from `crypto/aes`, `crypto/cipher`, and `crypto/rand`.
   so a key wrapped for one role (`UnwrapExpecting`) cannot be used as another, and
   the wrapping key cannot be substituted (docs/03 §3). Lifecycle gating applies to
   wrap/unwrap, so a revoked suite fails closed.
+- **Audited key lifecycle.** A key version moves through
+  `Pending→Active→Deprecated→Suspended→Expired→Revoked→Destroyed` only via
+  transition methods; state is encapsulated, so no change can bypass the audit
+  log, and every transition requires an actor and a reason (docs/03 §4.1
+  NORMATIVE). `Revoked`/`Destroyed` are terminal for use; the zero-value state
+  grants no capability (fail-closed). Note this is **distinct** from the
+  algorithm/suite lifecycle in `core/algorithm` (which gates whether a *suite* may
+  be used); this gates whether a *key* may be used.
 
 ## Example
 
