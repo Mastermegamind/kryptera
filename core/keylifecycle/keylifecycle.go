@@ -48,7 +48,8 @@ const (
 	Pending
 	// Active: the current primary version; usable for all operations.
 	Active
-	// Deprecated: superseded by a newer version; decrypt/verify/unwrap only.
+	// Deprecated is set when a key is superseded by a newer version
+	// (post-rotation); it remains usable for decrypt/verify/unwrap only.
 	Deprecated
 	// Suspended: temporarily disabled (incident/hold); no use until resumed.
 	Suspended

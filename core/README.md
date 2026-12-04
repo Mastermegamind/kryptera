@@ -30,6 +30,7 @@ primitives come from `crypto/aes`, `crypto/cipher`, and `crypto/rand`.
 | `core/provider`  | The `Provider` abstraction (capabilities, not hard-coded algorithms); `SoftwareProvider` over the Go stdlib (docs/02 §2.1, ADR-0005). |
 | `core/keys`      | KEK→DEK key-wrapping (`Wrap`/`Unwrap`) for the RPK→OMK→KEK→DEK hierarchy (docs/03 §3). |
 | `core/keylifecycle` | Key lifecycle state machine (`Pending→Active→Deprecated→…→Destroyed`) with enforced, audited transitions (docs/03 §4). |
+| `core/keyring`   | Rotation orchestration: versions of one logical key, non-destructive `Rotate`, and cheap `RotateAndReWrap` (docs/03 §5). |
 | `core` (root)    | High-level `Seal` / `Open`: secure-by-default authenticated encryption.           |
 
 ## Design properties demonstrated by this slice
@@ -62,6 +63,12 @@ primitives come from `crypto/aes`, `crypto/cipher`, and `crypto/rand`.
   grants no capability (fail-closed). Note this is **distinct** from the
   algorithm/suite lifecycle in `core/algorithm` (which gates whether a *suite* may
   be used); this gates whether a *key* may be used.
+- **Non-destructive rotation.** `keyring.Rotate` mints a new Active version and
+  marks the prior primary Deprecated, so objects wrapped under older versions
+  still unwrap during migration. `RotateAndReWrap` re-seals wrapped child keys
+  under the new version **without touching data ciphertext** (docs/03 §5 cheap
+  re-wrap), and re-wraps every child *before* committing the rotation — so a
+  failure leaves the keyring and all blobs unchanged (all-or-nothing).
 
 ## Example
 
