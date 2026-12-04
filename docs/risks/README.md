@@ -11,3 +11,6 @@
 | R08 | Provider capability or validation mismatch | Verify exact versions and policy tests | Open |
 | R09 | Cross-region leakage | Residency threat model including telemetry/backups | Open |
 | R10 | Advanced trust model downgrade | Separate reviewed protocols and explicit modes | Open |
+
+## Phase 0 threat register
+See [Security Threat Model](../phase-0/01-security-threat-model.md) for T01–T24, controls and verification gates. All threats remain open pending design, implementation evidence and review. Risk owners and residual acceptance are not yet assigned.
