@@ -20,6 +20,7 @@ air-gapped sovereign deployment.
 |---|---|
 | [`kryptera.md`](kryptera.md) | The master project development prompt (requirements source of truth). |
 | [`docs/00-architecture-feasibility-assessment.md`](docs/00-architecture-feasibility-assessment.md) | Architecture & feasibility assessment: vision, competitive analysis, architecture, security, open-core strategy, MVP, roadmap, and decisions. |
+| [`docs/01-security-threat-model.md`](docs/01-security-threat-model.md) | Security threat model (v0.1 draft): assets, trust boundaries, threat analysis, mitigations, residual risks. |
 | [`docs/decisions/`](docs/decisions/) | Decision register and Architecture Decision Records (ADRs). |
 | [`docs/governance/`](docs/governance/) | Development workflow, code-review and security-review policies. |
 | [`docs/risks/`](docs/risks/) | Risk register. |
